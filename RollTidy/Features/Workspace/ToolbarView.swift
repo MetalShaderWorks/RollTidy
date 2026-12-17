@@ -4,6 +4,10 @@ import SwiftUI
 struct WorkspaceToolbarBar: View {
     @Environment(MockActionFeedback.self) private var feedback
     @State private var searchText = ""
+    var isLiveSyncActive: Bool = false
+    var authorizationState: PhotoAuthorizationState = .authorized
+    var selectedFilter: MediaFilterOption = .all
+    var onSelectFilter: ((MediaFilterOption) -> Void)? = nil
 
     private let viewModes: [(name: String, systemImage: String, isSelected: Bool)] = [
         ("Grid View", "square.grid.2x2", true),
@@ -44,9 +48,9 @@ struct WorkspaceToolbarBar: View {
 
                 HStack(spacing: 5) {
                     Circle()
-                        .fill(.green)
+                        .fill(syncStatusColor)
                         .frame(width: 6, height: 6)
-                    Text("Linked to Apple Photos • Live Sync")
+                    Text(syncStatusText)
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -88,10 +92,20 @@ struct WorkspaceToolbarBar: View {
                     .strokeBorder(.quaternary, lineWidth: 1)
             )
 
-            Menu("All Unorganized") {
-                ForEach(MockWorkspaceData.filterOptions, id: \.self) { option in
-                    Button(option) {
-                        feedback.trigger("Filter: \(option)")
+            Menu(selectedFilter.rawValue) {
+                ForEach(MediaFilterOption.allCases) { option in
+                    Button {
+                        if let onSelectFilter {
+                            onSelectFilter(option)
+                        } else {
+                            feedback.trigger("Filter: \(option.rawValue)")
+                        }
+                    } label: {
+                        if option == selectedFilter {
+                            Label(option.rawValue, systemImage: "checkmark")
+                        } else {
+                            Text(option.rawValue)
+                        }
                     }
                 }
             }
@@ -139,6 +153,22 @@ struct WorkspaceToolbarBar: View {
             .tint(.blue)
             .controlSize(.regular)
         }
+    }
+
+    private var syncStatusColor: Color {
+        if isLiveSyncActive {
+            return .green
+        }
+        return authorizationState.isAuthorized ? .gray : .orange
+    }
+
+    private var syncStatusText: String {
+        if isLiveSyncActive {
+            return "Linked to Apple Photos • Live Sync"
+        }
+        return authorizationState.isAuthorized
+            ? "Apple Photos • Ready"
+            : "Apple Photos • Access Required"
     }
 }
 

@@ -2,6 +2,18 @@ import SwiftUI
 
 struct SidebarView: View {
     @Environment(MockActionFeedback.self) private var feedback
+    var unorganizedCount: Int? = nil
+    var selectedSection: TriageInboxSection = .unorganized
+    var reviewQueueCount: Int? = nil
+    var onSelectSection: ((TriageInboxSection) -> Void)? = nil
+    var albums: [PhotoAlbumItem]? = nil
+    var selectedDestination: SidebarDestination? = nil
+    var onSelectDestination: ((SidebarDestination) -> Void)? = nil
+    var onNewAlbum: (() -> Void)? = nil
+
+    private var effectiveDestination: SidebarDestination {
+        selectedDestination ?? .inbox(selectedSection)
+    }
 
     var body: some View {
         ScrollView {
@@ -19,13 +31,21 @@ struct SidebarView: View {
                 )
 
                 VStack(alignment: .leading, spacing: 4) {
-                    sidebarSection(
-                        title: "APPLE PHOTOS ALBUMS",
-                        items: MockWorkspaceData.applePhotosAlbums
-                    )
+                    if let albums {
+                        liveAlbumsSection(albums)
+                    } else {
+                        sidebarSection(
+                            title: "APPLE PHOTOS ALBUMS",
+                            items: MockWorkspaceData.applePhotosAlbums
+                        )
+                    }
 
                     Button {
-                        feedback.trigger("New Album")
+                        if let onNewAlbum {
+                            onNewAlbum()
+                        } else {
+                            feedback.trigger("New Album")
+                        }
                     } label: {
                         HStack(spacing: 8) {
                             Image(systemName: "plus")
@@ -83,14 +103,30 @@ struct SidebarView: View {
         .padding(.bottom, 2)
     }
 
+    private func liveAlbumsSection(_ albums: [PhotoAlbumItem]) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            sectionHeader("APPLE PHOTOS ALBUMS")
+
+            ForEach(albums) { album in
+                sidebarRowView(
+                    title: album.title,
+                    systemImage: album.systemImage,
+                    count: album.assetCount > 0 ? album.assetCount : nil,
+                    selected: effectiveDestination == .album(album.id)
+                ) {
+                    if let onSelectDestination {
+                        onSelectDestination(.album(album.id))
+                    } else {
+                        feedback.trigger(album.title)
+                    }
+                }
+            }
+        }
+    }
+
     private func sidebarSection(title: String, items: [MockWorkspaceData.SidebarItem]) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(title)
-                .font(.system(size: 11, weight: .semibold))
-                .tracking(0.4)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 10)
-                .padding(.bottom, 3)
+            sectionHeader(title)
 
             ForEach(items) { item in
                 sidebarRow(item)
@@ -98,39 +134,63 @@ struct SidebarView: View {
         }
     }
 
+    private func sectionHeader(_ title: String) -> some View {
+        Text(title)
+            .font(.system(size: 11, weight: .semibold))
+            .tracking(0.4)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 10)
+            .padding(.bottom, 3)
+    }
+
     private func sidebarRow(_ item: MockWorkspaceData.SidebarItem) -> some View {
-        Button {
-            feedback.trigger(item.title)
-        } label: {
+        sidebarRowView(
+            title: item.title,
+            systemImage: item.systemImage,
+            count: displayedCount(for: item),
+            selected: isSelected(item)
+        ) {
+            handleRowTap(item)
+        }
+    }
+
+    private func sidebarRowView(
+        title: String,
+        systemImage: String,
+        count: Int?,
+        selected: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
             HStack(spacing: 8) {
-                Image(systemName: item.systemImage)
+                Image(systemName: systemImage)
                     .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(item.isSelected ? .white : .accentColor)
+                    .foregroundStyle(selected ? .white : .accentColor)
                     .frame(width: 18, alignment: .center)
 
-                Text(item.title)
-                    .font(.system(size: 13, weight: item.isSelected ? .medium : .regular))
-                    .foregroundStyle(item.isSelected ? .white : .primary)
+                Text(title)
+                    .font(.system(size: 13, weight: selected ? .medium : .regular))
+                    .foregroundStyle(selected ? .white : .primary)
                     .lineLimit(1)
 
                 Spacer(minLength: 6)
 
-                if let count = item.count {
+                if let count {
                     Text(count.formatted(.number))
                         .font(.system(size: 11, weight: .medium).monospacedDigit())
-                        .foregroundStyle(item.isSelected ? .white : .secondary)
+                        .foregroundStyle(selected ? .white : .secondary)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
                         .background(
                             Capsule()
-                                .fill(item.isSelected ? Color.white.opacity(0.22) : Color.primary.opacity(0.07))
+                                .fill(selected ? Color.white.opacity(0.22) : Color.primary.opacity(0.07))
                         )
                 }
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .background {
-                if item.isSelected {
+                if selected {
                     RoundedRectangle(cornerRadius: 7, style: .continuous)
                         .fill(Color.accentColor)
                 }
@@ -138,6 +198,50 @@ struct SidebarView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    private func handleRowTap(_ item: MockWorkspaceData.SidebarItem) {
+        switch item.id {
+        case "unorganized":
+            if let onSelectDestination {
+                onSelectDestination(.inbox(.unorganized))
+            } else if let onSelectSection {
+                onSelectSection(.unorganized)
+            } else {
+                feedback.trigger(item.title)
+            }
+        case "review":
+            if let onSelectDestination {
+                onSelectDestination(.inbox(.reviewQueue))
+            } else if let onSelectSection {
+                onSelectSection(.reviewQueue)
+            } else {
+                feedback.trigger(item.title)
+            }
+        default:
+            feedback.trigger(item.title)
+        }
+    }
+
+    private func isSelected(_ item: MockWorkspaceData.SidebarItem) -> Bool {
+        switch item.id {
+        case "unorganized":
+            return effectiveDestination == .inbox(.unorganized)
+        case "review":
+            return effectiveDestination == .inbox(.reviewQueue)
+        default:
+            return item.isSelected
+        }
+    }
+
+    private func displayedCount(for item: MockWorkspaceData.SidebarItem) -> Int? {
+        if item.id == "unorganized" {
+            return unorganizedCount ?? item.count
+        }
+        if item.id == "review" {
+            return reviewQueueCount ?? item.count
+        }
+        return item.count
     }
 }
 

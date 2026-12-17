@@ -6,15 +6,20 @@
 	objectVersion = 77;
 	objects = {
 
-/* Begin PBXBuildFile section */
-/* End PBXBuildFile section */
+/* Begin PBXContainerItemProxy section */
+		2A00000A0000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1A00000A0000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1A0000060000000000000001;
+			remoteInfo = RollTidy;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		1A0000010000000000000001 /* RollTidy.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RollTidy.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		2A0000010000000000000001 /* RollTidyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RollTidyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
-
-/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		1A0000020000000000000001 /* RollTidy */ = {
@@ -22,10 +27,22 @@
 			path = RollTidy;
 			sourceTree = "<group>";
 		};
+		2A0000020000000000000001 /* RollTidyTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = RollTidyTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		1A0000030000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2A0000030000000000000001 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -39,6 +56,7 @@
 			isa = PBXGroup;
 			children = (
 				1A0000020000000000000001 /* RollTidy */,
+				2A0000020000000000000001 /* RollTidyTests */,
 				1A0000050000000000000001 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -47,6 +65,7 @@
 			isa = PBXGroup;
 			children = (
 				1A0000010000000000000001 /* RollTidy.app */,
+				2A0000010000000000000001 /* RollTidyTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -76,6 +95,29 @@
 			productReference = 1A0000010000000000000001 /* RollTidy.app */;
 			productType = "com.apple.product-type.application";
 		};
+		2A0000060000000000000001 /* RollTidyTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2A0000070000000000000001 /* Build configuration list for PBXNativeTarget "RollTidyTests" */;
+			buildPhases = (
+				2A0000080000000000000001 /* Sources */,
+				2A0000030000000000000001 /* Frameworks */,
+				2A0000090000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				2A00000B0000000000000001 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				2A0000020000000000000001 /* RollTidyTests */,
+			);
+			name = RollTidyTests;
+			packageProductDependencies = (
+			);
+			productName = RollTidyTests;
+			productReference = 2A0000010000000000000001 /* RollTidyTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -99,20 +141,26 @@
 				Base,
 			);
 			mainGroup = 1A0000040000000000000001;
-			minimizedProjectReferenceExceptionSet = (
-			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 1A0000050000000000000001 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				1A0000060000000000000001 /* RollTidy */,
+				2A0000060000000000000001 /* RollTidyTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		1A0000090000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2A0000090000000000000001 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -129,7 +177,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		2A0000080000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		2A00000B0000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1A0000060000000000000001 /* RollTidy */;
+			targetProxy = 2A00000A0000000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		1A00000C0000000000000001 /* Debug */ = {
@@ -176,6 +239,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = RollTidy/Resources/RollTidy.entitlements;
+				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
@@ -184,6 +248,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = RollTidy;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "RollTidy needs access to your Apple Photos library to display unorganized photos and videos and sync changes in-place.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -201,6 +266,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = RollTidy/Resources/RollTidy.entitlements;
+				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
@@ -209,6 +275,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = RollTidy;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "RollTidy needs access to your Apple Photos library to display unorganized photos and videos and sync changes in-place.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -217,6 +284,40 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.rolltidy.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
+		};
+		2A00000E0000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.rolltidy.appTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RollTidy.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/RollTidy";
+			};
+			name = Debug;
+		};
+		2A00000F0000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.rolltidy.appTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RollTidy.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/RollTidy";
 			};
 			name = Release;
 		};
@@ -237,6 +338,15 @@
 			buildConfigurations = (
 				1A00000C0000000000000001 /* Debug */,
 				1A00000D0000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		2A0000070000000000000001 /* Build configuration list for PBXNativeTarget "RollTidyTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2A00000E0000000000000001 /* Debug */,
+				2A00000F0000000000000001 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

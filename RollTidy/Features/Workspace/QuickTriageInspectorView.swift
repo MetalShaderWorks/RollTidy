@@ -3,6 +3,14 @@ import SwiftUI
 /// Right-hand inspector panel for Stage 1 Step 1 static mock UI.
 struct QuickTriageInspectorView: View {
     @Environment(MockActionFeedback.self) private var feedback
+    var selectedCount: Int? = nil
+    var onKeep: (() -> Void)? = nil
+    var onTrash: (() -> Void)? = nil
+    var albums: [PhotoAlbumItem]? = nil
+    var onMoveToAlbum: ((String) -> Void)? = nil
+    var onCreateNewAlbum: (() -> Void)? = nil
+    var suggestedAlbumName: String? = nil
+    var onCreateEventAlbum: (() -> Void)? = nil
 
     private let previewColumns = Array(
         repeating: GridItem(.flexible(), spacing: 6),
@@ -75,14 +83,34 @@ struct QuickTriageInspectorView: View {
     private var albumActionsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             Menu {
-                ForEach(MockWorkspaceData.destinationAlbums, id: \.self) { album in
-                    Button(album) {
-                        feedback.trigger("Move to Album: \(album)")
+                if let albums {
+                    ForEach(albums.filter { !$0.isFavorites }) { album in
+                        Button(album.title) {
+                            if (selectedCount ?? 0) > 0 {
+                                if let onMoveToAlbum {
+                                    onMoveToAlbum(album.id)
+                                } else {
+                                    feedback.trigger("Move to Album: \(album.title)")
+                                }
+                            } else {
+                                feedback.trigger("Select items first to move to \(album.title)")
+                            }
+                        }
+                    }
+                } else {
+                    ForEach(MockWorkspaceData.destinationAlbums, id: \.self) { album in
+                        Button(album) {
+                            feedback.trigger("Move to Album: \(album)")
+                        }
                     }
                 }
                 Divider()
                 Button("Create New...") {
-                    feedback.trigger("Move to Album: Create New...")
+                    if let onCreateNewAlbum {
+                        onCreateNewAlbum()
+                    } else {
+                        feedback.trigger("Move to Album: Create New...")
+                    }
                 }
             } label: {
                 HStack(spacing: 8) {
@@ -107,7 +135,11 @@ struct QuickTriageInspectorView: View {
 
             VStack(spacing: 4) {
                 Button {
-                    feedback.trigger("Create Event Album")
+                    if let onCreateEventAlbum {
+                        onCreateEventAlbum()
+                    } else {
+                        feedback.trigger("Create Event Album")
+                    }
                 } label: {
                     Label("Create Event Album", systemImage: "calendar")
                         .fontWeight(.medium)
@@ -117,7 +149,7 @@ struct QuickTriageInspectorView: View {
                 .buttonStyle(.borderedProminent)
                 .controlSize(.regular)
 
-                Text(MockWorkspaceData.suggestedEventAlbumName)
+                Text(suggestedAlbumName ?? MockWorkspaceData.suggestedEventAlbumName)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .center)
@@ -168,8 +200,8 @@ struct QuickTriageInspectorView: View {
                 .font(.subheadline.weight(.semibold))
 
             HStack(spacing: 8) {
-                triageActionButton(title: "Keep", systemImage: "checkmark", tint: .green)
-                triageActionButton(title: "Trash", systemImage: "trash", tint: .red)
+                triageActionButton(title: "Keep", systemImage: "checkmark", tint: .green, action: onKeep)
+                triageActionButton(title: "Trash", systemImage: "trash", tint: .red, action: onTrash)
                 triageActionButton(title: "Archive", systemImage: "archivebox", tint: .secondary)
             }
         }
@@ -193,9 +225,18 @@ struct QuickTriageInspectorView: View {
             .padding(3)
     }
 
-    private func triageActionButton(title: String, systemImage: String, tint: Color) -> some View {
+    private func triageActionButton(
+        title: String,
+        systemImage: String,
+        tint: Color,
+        action: (() -> Void)? = nil
+    ) -> some View {
         Button {
-            feedback.trigger("Quick Triage: \(title)")
+            if let action, (selectedCount ?? 0) > 0 {
+                action()
+            } else {
+                feedback.trigger("Quick Triage: \(title)")
+            }
         } label: {
             VStack(spacing: 4) {
                 Image(systemName: systemImage)
