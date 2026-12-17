@@ -6,6 +6,7 @@ struct ReviewQueueView<CardContent: View>: View {
     let isLoading: Bool
     var activeFilter: MediaFilterOption = .all
     var selectedIDs: Binding<Set<String>>? = nil
+    var searchQuery: String = ""
     let onKeepSelected: () -> Void
     let onTrashSelected: () -> Void
     let onArchiveSelected: () -> Void
@@ -22,6 +23,7 @@ struct ReviewQueueView<CardContent: View>: View {
         isLoading: Bool = false,
         activeFilter: MediaFilterOption = .all,
         selectedIDs: Binding<Set<String>>? = nil,
+        searchQuery: String = "",
         onKeepSelected: @escaping () -> Void = {},
         onTrashSelected: @escaping () -> Void = {},
         onArchiveSelected: @escaping () -> Void = {},
@@ -33,6 +35,7 @@ struct ReviewQueueView<CardContent: View>: View {
         self.isLoading = isLoading
         self.activeFilter = activeFilter
         self.selectedIDs = selectedIDs
+        self.searchQuery = searchQuery
         self.onKeepSelected = onKeepSelected
         self.onTrashSelected = onTrashSelected
         self.onArchiveSelected = onArchiveSelected
@@ -133,16 +136,26 @@ struct ReviewQueueView<CardContent: View>: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if items.isEmpty {
-            ContentUnavailableView(
-                activeFilter == .all ? "No Items in Review Queue" : activeFilter.emptyStateTitle,
-                systemImage: activeFilter == .all ? "eye" : "line.3.horizontal.decrease.circle",
-                description: Text(
-                    activeFilter == .all
-                        ? "Items you flag from Unorganized will appear here for a second look."
-                        : "No flagged items match the selected filter."
+            let trimmedQuery = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmedQuery.isEmpty {
+                ContentUnavailableView(
+                    "No Results for \"\(trimmedQuery)\"",
+                    systemImage: "magnifyingglass",
+                    description: Text("Try a different search term or clear the search filter.")
                 )
-            )
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ContentUnavailableView(
+                    activeFilter == .all ? "No Items in Review Queue" : activeFilter.emptyStateTitle,
+                    systemImage: activeFilter == .all ? "eye" : "line.3.horizontal.decrease.circle",
+                    description: Text(
+                        activeFilter == .all
+                            ? "Items you flag from Unorganized will appear here for a second look."
+                            : "No flagged items match the selected filter."
+                    )
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
         } else {
             GeometryReader { scrollProxy in
                 ScrollView {

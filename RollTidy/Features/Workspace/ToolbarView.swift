@@ -3,18 +3,16 @@ import SwiftUI
 /// Static macOS workspace top bar for Stage 1 Step 1.
 struct WorkspaceToolbarBar: View {
     @Environment(MockActionFeedback.self) private var feedback
-    @State private var searchText = ""
+    @State private var fallbackSearchText = ""
+    var searchText: Binding<String>? = nil
     var isLiveSyncActive: Bool = false
     var authorizationState: PhotoAuthorizationState = .authorized
     var selectedFilter: MediaFilterOption = .all
     var onSelectFilter: ((MediaFilterOption) -> Void)? = nil
-
-    private let viewModes: [(name: String, systemImage: String, isSelected: Bool)] = [
-        ("Grid View", "square.grid.2x2", true),
-        ("List View", "slider.horizontal.3", false),
-        ("Split View", "rectangle.split.2x1", false),
-        ("Calendar View", "calendar", false)
-    ]
+    var selectedViewMode: WorkspaceViewMode = .grid
+    var onSelectViewMode: ((WorkspaceViewMode) -> Void)? = nil
+    var selectedSort: MediaSortOption = .dateTaken
+    var onSelectSort: ((MediaSortOption) -> Void)? = nil
 
     var body: some View {
         HStack(spacing: 16) {
@@ -68,21 +66,25 @@ struct WorkspaceToolbarBar: View {
     private var centerControlsCluster: some View {
         HStack(spacing: 10) {
             HStack(spacing: 2) {
-                ForEach(viewModes, id: \.systemImage) { mode in
+                ForEach(WorkspaceViewMode.allCases) { mode in
                     Button {
-                        feedback.trigger(mode.name)
+                        if let onSelectViewMode {
+                            onSelectViewMode(mode)
+                        } else {
+                            feedback.trigger("View: \(mode.title)")
+                        }
                     } label: {
                         Image(systemName: mode.systemImage)
                             .font(.system(size: 12, weight: .medium))
                             .frame(width: 28, height: 22)
-                            .foregroundStyle(mode.isSelected ? .primary : .secondary)
+                            .foregroundStyle(mode == selectedViewMode ? .primary : .secondary)
                             .background(
-                                mode.isSelected ? Color.primary.opacity(0.10) : Color.clear,
+                                mode == selectedViewMode ? Color.white.opacity(0.14) : Color.clear,
                                 in: RoundedRectangle(cornerRadius: 5, style: .continuous)
                             )
                     }
                     .buttonStyle(.plain)
-                    .help(mode.name)
+                    .help(mode.title)
                 }
             }
             .padding(2)
@@ -112,10 +114,20 @@ struct WorkspaceToolbarBar: View {
             .menuStyle(.borderedButton)
             .controlSize(.regular)
 
-            Menu("Date Taken") {
-                ForEach(MockWorkspaceData.sortOptions, id: \.self) { option in
-                    Button(option) {
-                        feedback.trigger("Sort: \(option)")
+            Menu(selectedSort.rawValue) {
+                ForEach(MediaSortOption.allCases) { option in
+                    Button {
+                        if let onSelectSort {
+                            onSelectSort(option)
+                        } else {
+                            feedback.trigger("Sort: \(option.rawValue)")
+                        }
+                    } label: {
+                        if option == selectedSort {
+                            Label(option.rawValue, systemImage: "checkmark")
+                        } else {
+                            Text(option.rawValue)
+                        }
                     }
                 }
             }
@@ -124,35 +136,61 @@ struct WorkspaceToolbarBar: View {
         }
     }
 
+    private var effectiveSearchText: Binding<String> {
+        searchText ?? $fallbackSearchText
+    }
+
     private var rightActionsCluster: some View {
         HStack(spacing: 10) {
-            HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-                TextField("Search", text: $searchText)
-                    .textFieldStyle(.plain)
-                    .font(.callout)
-                    .frame(width: 140)
-                    .onSubmit {
+            searchField
+
+            if AppFeatureFlags.showUnimplementedUI {
+                batchOrganizeButton
+            }
+        }
+    }
+
+    private var batchOrganizeButton: some View {
+        Button("Batch Organize") {
+            feedback.trigger("Batch Organize")
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(.blue)
+        .controlSize(.regular)
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+            TextField("Search", text: effectiveSearchText)
+                .textFieldStyle(.plain)
+                .font(.callout)
+                .frame(width: 140)
+                .onSubmit {
+                    if searchText == nil {
                         feedback.trigger("Search")
                     }
+                }
+            if !effectiveSearchText.wrappedValue.isEmpty {
+                Button {
+                    effectiveSearchText.wrappedValue = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
             }
-            .padding(.horizontal, 9)
-            .padding(.vertical, 5)
-            .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .strokeBorder(.quaternary, lineWidth: 1)
-            )
-
-            Button("Batch Organize") {
-                feedback.trigger("Batch Organize")
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(.blue)
-            .controlSize(.regular)
         }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 5)
+        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .strokeBorder(.quaternary, lineWidth: 1)
+        )
     }
 
     private var syncStatusColor: Color {

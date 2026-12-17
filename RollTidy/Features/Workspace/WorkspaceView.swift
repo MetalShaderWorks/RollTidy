@@ -9,6 +9,9 @@ struct WorkspaceView: View {
 
     @State private var selectedDestination: SidebarDestination = .inbox(.unorganized)
     @State private var selectedFilter: MediaFilterOption = .all
+    @State private var selectedViewMode: WorkspaceViewMode = .grid
+    @State private var selectedSort: MediaSortOption = .dateTaken
+    @State private var searchText = ""
     @State private var selectedAssetIDs: Set<String> = []
     @State private var isShowingNewAlbumSheet = false
     @State private var addSelectionOnNewAlbum = false
@@ -27,19 +30,37 @@ struct WorkspaceView: View {
     }
 
     private var filteredUnorganizedItems: [PhotoAssetItem] {
-        MediaFilterOption.filter(photoLibrary.unorganizedItems, by: selectedFilter)
+        let filtered = MediaFilterOption.filter(photoLibrary.unorganizedItems, by: selectedFilter)
+        let searched = MediaSearchMatcher.filter(filtered, query: searchText) { photoLibrary.isFlagged($0) }
+        return MediaSortOption.sort(searched, by: selectedSort)
     }
 
     private var filteredReviewQueueItems: [PhotoAssetItem] {
-        MediaFilterOption.filter(photoLibrary.reviewQueueItems, by: selectedFilter)
+        let filtered = MediaFilterOption.filter(photoLibrary.reviewQueueItems, by: selectedFilter)
+        let searched = MediaSearchMatcher.filter(filtered, query: searchText) { _ in true }
+        return MediaSortOption.sort(searched, by: selectedSort)
     }
 
     private var filteredAlbumItems: [PhotoAssetItem] {
-        MediaFilterOption.filter(photoLibrary.selectedAlbumItems, by: selectedFilter)
+        let filtered = MediaFilterOption.filter(photoLibrary.selectedAlbumItems, by: selectedFilter)
+        let searched = MediaSearchMatcher.filter(filtered, query: searchText) { photoLibrary.isFlagged($0) }
+        return MediaSortOption.sort(searched, by: selectedSort)
+    }
+
+    private var activeSortedItems: [PhotoAssetItem] {
+        switch selectedDestination {
+        case .inbox(.unorganized):
+            return filteredUnorganizedItems
+        case .inbox(.reviewQueue):
+            return filteredReviewQueueItems
+        case .album:
+            return filteredAlbumItems
+        }
     }
 
     private var filteredUnorganizedDateRange: String {
-        guard selectedFilter != .all else { return photoLibrary.dateRangeLabel }
+        let hasSearch = !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        guard selectedFilter != .all || hasSearch else { return photoLibrary.dateRangeLabel }
         return UnorganizedAssetFetcher.formatDateRange(
             dates: filteredUnorganizedItems.compactMap(\.creationDate)
         )
@@ -92,12 +113,21 @@ struct WorkspaceView: View {
     var body: some View {
         VStack(spacing: 0) {
             WorkspaceToolbarBar(
+                searchText: $searchText,
                 isLiveSyncActive: photoLibrary.isLiveSyncActive,
                 authorizationState: photoLibrary.authorizationState,
                 selectedFilter: selectedFilter,
                 onSelectFilter: { filter in
                     selectedFilter = filter
                     selectedAssetIDs.removeAll()
+                },
+                selectedViewMode: selectedViewMode,
+                onSelectViewMode: { mode in
+                    selectedViewMode = mode
+                },
+                selectedSort: selectedSort,
+                onSelectSort: { sort in
+                    selectedSort = sort
                 }
             )
 
@@ -189,7 +219,43 @@ struct WorkspaceView: View {
                 }
             )
         } else {
-            switch selectedDestination {
+            switch selectedViewMode {
+            case .grid:
+                gridModeContent
+            case .details:
+                MediaDetailsListView(
+                    items: activeSortedItems,
+                    selectedIDs: $selectedAssetIDs,
+                    isFlagged: { photoLibrary.isFlagged($0) },
+                    thumbnailLoader: { id, size in
+                        await thumbnailCache.thumbnail(for: id, targetSize: size)
+                    },
+                    onOpenItem: { item in
+                        openWindow(value: item)
+                    }
+                )
+            case .sideBySide:
+                let comparedItems = activeSortedItems.filter { selectedAssetIDs.contains($0.id) }
+                MediaSideBySideView(
+                    selectedItems: comparedItems,
+                    onOpenItem: { item in
+                        openWindow(value: item)
+                    }
+                )
+            case .groupedByDate:
+                MediaDateGroupedGridView(
+                    items: activeSortedItems,
+                    selectedIDs: $selectedAssetIDs
+                ) { item in
+                    mediaCard(for: item, isFlagged: photoLibrary.isFlagged(item.id))
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var gridModeContent: some View {
+        switch selectedDestination {
             case .inbox(.unorganized):
                 UnorganizedGridView(
                     items: filteredUnorganizedItems,
@@ -198,6 +264,7 @@ struct WorkspaceView: View {
                     selectedCount: selectedAssetIDs.count,
                     activeFilter: selectedFilter,
                     selectedIDs: $selectedAssetIDs,
+                    searchQuery: searchText,
                     allSelectedFlagged: allSelectedFlagged,
                     onFlagSelected: {
                         photoLibrary.flagForReview(Array(selectedAssetIDs))
@@ -221,6 +288,7 @@ struct WorkspaceView: View {
                     isLoading: photoLibrary.isLoading,
                     activeFilter: selectedFilter,
                     selectedIDs: $selectedAssetIDs,
+                    searchQuery: searchText,
                     onKeepSelected: {
                         keepSelected()
                     },
@@ -246,6 +314,7 @@ struct WorkspaceView: View {
                     selectedCount: selectedAssetIDs.count,
                     activeFilter: selectedFilter,
                     selectedIDs: $selectedAssetIDs,
+                    searchQuery: searchText,
                     allSelectedFlagged: allSelectedFlagged,
                     onFlagSelected: {
                         photoLibrary.flagForReview(Array(selectedAssetIDs))
@@ -261,7 +330,6 @@ struct WorkspaceView: View {
                 ) { item in
                     mediaCard(for: item, isFlagged: photoLibrary.isFlagged(item.id))
                 }
-            }
         }
     }
 

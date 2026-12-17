@@ -7,6 +7,7 @@ struct AlbumGridView<CardContent: View>: View {
     var selectedCount: Int = 0
     var activeFilter: MediaFilterOption = .all
     var selectedIDs: Binding<Set<String>>? = nil
+    var searchQuery: String = ""
     var allSelectedFlagged: Bool = false
     var onFlagSelected: (() -> Void)? = nil
     var onUnflagSelected: (() -> Void)? = nil
@@ -24,6 +25,7 @@ struct AlbumGridView<CardContent: View>: View {
         selectedCount: Int = 0,
         activeFilter: MediaFilterOption = .all,
         selectedIDs: Binding<Set<String>>? = nil,
+        searchQuery: String = "",
         allSelectedFlagged: Bool = false,
         onFlagSelected: (() -> Void)? = nil,
         onUnflagSelected: (() -> Void)? = nil,
@@ -36,6 +38,7 @@ struct AlbumGridView<CardContent: View>: View {
         self.selectedCount = selectedCount
         self.activeFilter = activeFilter
         self.selectedIDs = selectedIDs
+        self.searchQuery = searchQuery
         self.allSelectedFlagged = allSelectedFlagged
         self.onFlagSelected = onFlagSelected
         self.onUnflagSelected = onUnflagSelected
@@ -131,16 +134,26 @@ struct AlbumGridView<CardContent: View>: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if items.isEmpty {
-            ContentUnavailableView(
-                activeFilter == .all ? "Empty Album" : activeFilter.emptyStateTitle,
-                systemImage: activeFilter == .all ? "photo.on.rectangle" : "line.3.horizontal.decrease.circle",
-                description: Text(
-                    activeFilter == .all
-                        ? "This album does not contain any photos or videos."
-                        : "No items in this album match the selected filter."
+            let trimmedQuery = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmedQuery.isEmpty {
+                ContentUnavailableView(
+                    "No Results for \"\(trimmedQuery)\"",
+                    systemImage: "magnifyingglass",
+                    description: Text("Try a different search term or clear the search filter.")
                 )
-            )
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ContentUnavailableView(
+                    activeFilter == .all ? "Empty Album" : activeFilter.emptyStateTitle,
+                    systemImage: activeFilter == .all ? "photo.on.rectangle" : "line.3.horizontal.decrease.circle",
+                    description: Text(
+                        activeFilter == .all
+                            ? "This album does not contain any photos or videos."
+                            : "No items in this album match the selected filter."
+                    )
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
         } else {
             GeometryReader { scrollProxy in
                 ScrollView {

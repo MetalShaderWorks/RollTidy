@@ -15,6 +15,15 @@ struct SidebarView: View {
         selectedDestination ?? .inbox(selectedSection)
     }
 
+    private var visibleTriageInboxItems: [MockWorkspaceData.SidebarItem] {
+        if AppFeatureFlags.showUnimplementedUI {
+            return MockWorkspaceData.triageInboxItems
+        }
+        return MockWorkspaceData.triageInboxItems.filter {
+            $0.id == "unorganized" || $0.id == "review"
+        }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
@@ -22,13 +31,15 @@ struct SidebarView: View {
 
                 sidebarSection(
                     title: "TRIAGE INBOX",
-                    items: MockWorkspaceData.triageInboxItems
+                    items: visibleTriageInboxItems
                 )
 
-                sidebarSection(
-                    title: "SMART SUGGESTIONS",
-                    items: MockWorkspaceData.smartSuggestionItems
-                )
+                if AppFeatureFlags.showUnimplementedUI {
+                    sidebarSection(
+                        title: "SMART SUGGESTIONS",
+                        items: MockWorkspaceData.smartSuggestionItems
+                    )
+                }
 
                 VStack(alignment: .leading, spacing: 4) {
                     if let albums {
@@ -72,24 +83,32 @@ struct SidebarView: View {
 
     private var headerRow: some View {
         HStack(spacing: 10) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [Color(white: 0.24), Color(white: 0.12)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
+            if let appIcon = NSApp?.applicationIconImage {
+                Image(nsImage: appIcon)
+                    .resizable()
+                    .scaledToFit()
                     .frame(width: 26, height: 26)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .strokeBorder(.white.opacity(0.14), lineWidth: 0.5)
-                    )
+                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            } else {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [Color(white: 0.24), Color(white: 0.12)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                        .frame(width: 26, height: 26)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                .strokeBorder(.white.opacity(0.14), lineWidth: 0.5)
+                        )
 
-                Image(systemName: "photo.badge.checkmark")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.white)
+                    Image(systemName: "photo.badge.checkmark")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(.white)
+                }
             }
 
             Text("ROLLTIDY")

@@ -21,12 +21,16 @@ struct QuickTriageInspectorView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 headerSection
-                previewCollage
+                if AppFeatureFlags.showUnimplementedUI {
+                    previewCollage
+                }
                 Divider()
                 albumActionsSection
                 Divider()
-                tagSection
-                Divider()
+                if AppFeatureFlags.showUnimplementedUI {
+                    tagSection
+                    Divider()
+                }
                 quickTriageActionsSection
                 Spacer(minLength: 8)
                 footerSection
@@ -43,10 +47,18 @@ struct QuickTriageInspectorView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Quick Triage")
                 .font(.headline)
-            Text(MockWorkspaceData.selectionSummary)
+            Text(selectionSummaryText)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
+    }
+
+    private var selectionSummaryText: String {
+        if AppFeatureFlags.showUnimplementedUI {
+            return MockWorkspaceData.selectionSummary
+        }
+        let count = selectedCount ?? 0
+        return count == 0 ? "No items selected" : "\(count) item(s) selected"
     }
 
     private var previewCollage: some View {
@@ -202,13 +214,15 @@ struct QuickTriageInspectorView: View {
             HStack(spacing: 8) {
                 triageActionButton(title: "Keep", systemImage: "checkmark", tint: .green, action: onKeep)
                 triageActionButton(title: "Trash", systemImage: "trash", tint: .red, action: onTrash)
-                triageActionButton(title: "Archive", systemImage: "archivebox", tint: .secondary)
+                if AppFeatureFlags.showUnimplementedUI {
+                    triageActionButton(title: "Archive", systemImage: "archivebox", tint: .secondary)
+                }
             }
         }
     }
 
     private var footerSection: some View {
-        Text(MockWorkspaceData.selectionFooter)
+        Text(AppFeatureFlags.showUnimplementedUI ? MockWorkspaceData.selectionFooter : "Directly modifies Apple Photos")
             .font(.caption)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
